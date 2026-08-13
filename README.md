@@ -1,5 +1,9 @@
 # Bio Study Squad
 
+## Demo
+
+![Bio Study Squad generating a Hardy-Weinberg study guide](assets/bio-study-squad-demo.png)
+
 A Flask web app where three Backboard assistants collaborate to create a biology study guide:
 
 1. **Concept Explainer** teaches the topic.
