@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bio Study Squad</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main class="page-shell">
+    <header class="hero">
+      <p class="eyebrow">Collaborative biology learning</p>
+      <h1>Bio Study Squad</h1>
+      <p class="subtitle">Three AI specialists teach, apply, and review biology together to build your study guide.</p>
+    </header>
+
+    <section class="topic-panel" aria-label="Study guide topic">
+      <label for="topic">What would you like to study?</label>
+      <div class="form-row">
+        <input id="topic" type="text" placeholder="Try: How do vaccines train the immune system?" autocomplete="off">
+        <button id="build-button" type="button">Build My Study Guide</button>
+      </div>
+      <div class="examples" aria-label="Example topics">
+        <span>Examples:</span>
+        <button type="button" class="example-topic">Hardy-Weinberg equilibrium</button>
+        <button type="button" class="example-topic">Cellular respiration</button>
+        <button type="button" class="example-topic">Antibiotic resistance</button>
+      </div>
+    </section>
+
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+    <p id="error" class="error" role="alert" hidden></p>
+
+    <section id="results" class="results" hidden aria-live="polite">
+      <article class="result-card explainer-card">
+        <p class="card-kicker">Specialist 01</p>
+        <h2>Concept Explainer — Explanation</h2>
+        <div id="explanation" class="content"></div>
+      </article>
+      <article class="result-card case-card">
+        <p class="card-kicker">Specialist 02</p>
+        <h2>Case Designer — Application Scenarios</h2>
+        <div id="scenarios" class="content"></div>
+      </article>
+      <article class="result-card reviewer-card">
+        <p class="card-kicker">Specialist 03</p>
+        <h2>Accuracy Reviewer — Review Notes</h2>
+        <div id="review-notes" class="content"></div>
+      </article>
+      <article class="result-card final-card">
+        <p class="card-kicker">The squad's synthesis</p>
+        <h2>Team Final — Polished Study Guide</h2>
+        <div id="final-guide" class="content"></div>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    const topicInput = document.getElementById('topic');
+    const buildButton = document.getElementById('build-button');
+    const status = document.getElementById('status');
+    const error = document.getElementById('error');
+    const results = document.getElementById('results');
+
+    function setStatus(message) { status.textContent = message; }
+    function showError(message) { error.textContent = message; error.hidden = false; }
+    function clearError() { error.textContent = ''; error.hidden = true; }
+    function displayText(id, value) { document.getElementById(id).textContent = value; }
+
+    async function buildGuide() {
+      const topic = topicInput.value.trim();
+      clearError();
+      results.hidden = true;
+      if (!topic) { showError('Please enter a biology topic before building a study guide.'); return; }
+
+      buildButton.disabled = true;
+      setStatus('Concept Explainer is teaching...');
+      const statusUpdates = [
+        window.setTimeout(() => setStatus('Case Designer is building scenarios...'), 2200),
+        window.setTimeout(() => setStatus('Accuracy Reviewer is checking the science...'), 4400),
+      ];
+      try {
+        const response = await fetch('/api/study', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ topic }),
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Unable to build the study guide.');
+        displayText('explanation', data.explanation);
+        displayText('scenarios', data.scenarios);
+        displayText('review-notes', data.review_notes);
+        displayText('final-guide', data.final_guide);
+        results.hidden = false;
+        setStatus('Your Bio Study Squad guide is ready.');
+      } catch (requestError) {
+        setStatus('');
+        showError(requestError.message);
+      } finally {
+        statusUpdates.forEach(window.clearTimeout);
+        buildButton.disabled = false;
+      }
+    }
+
+    buildButton.addEventListener('click', buildGuide);
+    topicInput.addEventListener('keydown', (event) => { if (event.key === 'Enter') buildGuide(); });
+    document.querySelectorAll('.example-topic').forEach((button) => {
+      button.addEventListener('click', () => { topicInput.value = button.textContent; topicInput.focus(); });
+    });
+  </script>
+</body>
+</html>
